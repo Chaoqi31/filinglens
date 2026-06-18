@@ -24,8 +24,9 @@ console = Console()
 CHUNKS_PATH = DATA_DIR / "chunks.jsonl"
 MANIFEST_PATH = FILINGS_DIR / "manifest.jsonl"
 
-# Body Item header at line start: "Item 7. Management's Discussion ...".
-_HEADER_RE = re.compile(r"^[ \t]*Item[ \t]+(\d{1,2}[A-C]?)\.[ \t]+(\S.*?)[ \t]*$", re.IGNORECASE | re.MULTILINE)
+# Body Item header at line start: "Item 7. Management's Discussion ..." or "Item 7: ...".
+# Some filers (e.g. AMAT) use a colon instead of a period after the item number.
+_HEADER_RE = re.compile(r"^[ \t]*Item[ \t]+(\d{1,2}[A-C]?)[.:][ \t]+(\S.*?)[ \t]*$", re.IGNORECASE | re.MULTILINE)
 # TOC lines end with whitespace + a page number; reject those.
 _TOC_TAIL_RE = re.compile(r"\s{2,}\d+\s*$")
 _PART_RE = re.compile(r"^[ \t]*PART[ \t]+([IVX]+)", re.IGNORECASE | re.MULTILINE)
