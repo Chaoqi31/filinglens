@@ -47,27 +47,32 @@ def download_company(ticker: str, cik: int, cutoff: dt.date) -> list[dict]:
         fdate = _as_date(getattr(f, "filing_date", None))
         if fdate is None or fdate < cutoff:
             continue
-        accession = f.accession_no
-        path = _filing_path(ticker, accession)
-        if not path.exists():
-            text = f.text() or ""
-            if not text:
-                continue
-            path.write_text(text)
-        else:
-            text = path.read_text()
-        records.append(
-            {
-                "ticker": ticker,
-                "cik": cik,
-                "accession": accession,
-                "form": f.form,
-                "filing_date": fdate.isoformat(),
-                "period_of_report": str(getattr(f, "period_of_report", "") or ""),
-                "path": str(path.relative_to(FILINGS_DIR.parent)),
-                "n_chars": len(text),
-            }
-        )
+        # Isolate per-filing failures (edgartools SGML/attachment errors) so one bad
+        # document doesn't abort the whole company.
+        try:
+            accession = f.accession_no
+            path = _filing_path(ticker, accession)
+            if not path.exists():
+                text = f.text() or ""
+                if not text:
+                    continue
+                path.write_text(text)
+            else:
+                text = path.read_text()
+            records.append(
+                {
+                    "ticker": ticker,
+                    "cik": cik,
+                    "accession": accession,
+                    "form": f.form,
+                    "filing_date": fdate.isoformat(),
+                    "period_of_report": str(getattr(f, "period_of_report", "") or ""),
+                    "path": str(path.relative_to(FILINGS_DIR.parent)),
+                    "n_chars": len(text),
+                }
+            )
+        except Exception as exc:  # noqa: BLE001 - skip the bad filing, keep the rest
+            console.print(f"[yellow]  skip {ticker} {getattr(f, 'accession_no', '?')}: {exc}[/yellow]")
     return records
 
 
