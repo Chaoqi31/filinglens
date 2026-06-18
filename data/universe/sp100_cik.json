@@ -1,0 +1,608 @@
+[
+  {
+    "ticker": "AAPL",
+    "name": "Apple Inc.",
+    "cik": 320193,
+    "cik10": "0000320193"
+  },
+  {
+    "ticker": "ABBV",
+    "name": "AbbVie",
+    "cik": 1551152,
+    "cik10": "0001551152"
+  },
+  {
+    "ticker": "ABT",
+    "name": "Abbott Laboratories",
+    "cik": 1800,
+    "cik10": "0000001800"
+  },
+  {
+    "ticker": "ACN",
+    "name": "Accenture",
+    "cik": 1467373,
+    "cik10": "0001467373"
+  },
+  {
+    "ticker": "ADBE",
+    "name": "Adobe Inc.",
+    "cik": 796343,
+    "cik10": "0000796343"
+  },
+  {
+    "ticker": "AMAT",
+    "name": "Applied Materials",
+    "cik": 6951,
+    "cik10": "0000006951"
+  },
+  {
+    "ticker": "AMD",
+    "name": "Advanced Micro Devices",
+    "cik": 2488,
+    "cik10": "0000002488"
+  },
+  {
+    "ticker": "AMGN",
+    "name": "Amgen",
+    "cik": 318154,
+    "cik10": "0000318154"
+  },
+  {
+    "ticker": "AMT",
+    "name": "American Tower",
+    "cik": 1053507,
+    "cik10": "0001053507"
+  },
+  {
+    "ticker": "AMZN",
+    "name": "Amazon",
+    "cik": 1018724,
+    "cik10": "0001018724"
+  },
+  {
+    "ticker": "AVGO",
+    "name": "Broadcom",
+    "cik": 1730168,
+    "cik10": "0001730168"
+  },
+  {
+    "ticker": "AXP",
+    "name": "American Express",
+    "cik": 4962,
+    "cik10": "0000004962"
+  },
+  {
+    "ticker": "BA",
+    "name": "Boeing",
+    "cik": 12927,
+    "cik10": "0000012927"
+  },
+  {
+    "ticker": "BAC",
+    "name": "Bank of America",
+    "cik": 70858,
+    "cik10": "0000070858"
+  },
+  {
+    "ticker": "BKNG",
+    "name": "Booking Holdings",
+    "cik": 1075531,
+    "cik10": "0001075531"
+  },
+  {
+    "ticker": "BLK",
+    "name": "BlackRock",
+    "cik": 2012383,
+    "cik10": "0002012383"
+  },
+  {
+    "ticker": "BMY",
+    "name": "Bristol Myers Squibb",
+    "cik": 14272,
+    "cik10": "0000014272"
+  },
+  {
+    "ticker": "BNY",
+    "name": "BNY Mellon",
+    "cik": 1390777,
+    "cik10": "0001390777"
+  },
+  {
+    "ticker": "BRK.B",
+    "name": "Berkshire Hathaway",
+    "cik": 1067983,
+    "cik10": "0001067983"
+  },
+  {
+    "ticker": "C",
+    "name": "Citigroup",
+    "cik": 831001,
+    "cik10": "0000831001"
+  },
+  {
+    "ticker": "CAT",
+    "name": "Caterpillar Inc.",
+    "cik": 18230,
+    "cik10": "0000018230"
+  },
+  {
+    "ticker": "CL",
+    "name": "Colgate-Palmolive",
+    "cik": 21665,
+    "cik10": "0000021665"
+  },
+  {
+    "ticker": "CMCSA",
+    "name": "Comcast",
+    "cik": 1166691,
+    "cik10": "0001166691"
+  },
+  {
+    "ticker": "COF",
+    "name": "Capital One",
+    "cik": 927628,
+    "cik10": "0000927628"
+  },
+  {
+    "ticker": "COP",
+    "name": "ConocoPhillips",
+    "cik": 1163165,
+    "cik10": "0001163165"
+  },
+  {
+    "ticker": "COST",
+    "name": "Costco",
+    "cik": 909832,
+    "cik10": "0000909832"
+  },
+  {
+    "ticker": "CRM",
+    "name": "Salesforce",
+    "cik": 1108524,
+    "cik10": "0001108524"
+  },
+  {
+    "ticker": "CSCO",
+    "name": "Cisco",
+    "cik": 858877,
+    "cik10": "0000858877"
+  },
+  {
+    "ticker": "CVS",
+    "name": "CVS Health",
+    "cik": 64803,
+    "cik10": "0000064803"
+  },
+  {
+    "ticker": "CVX",
+    "name": "Chevron Corporation",
+    "cik": 93410,
+    "cik10": "0000093410"
+  },
+  {
+    "ticker": "DE",
+    "name": "Deere & Company",
+    "cik": 315189,
+    "cik10": "0000315189"
+  },
+  {
+    "ticker": "DHR",
+    "name": "Danaher Corporation",
+    "cik": 313616,
+    "cik10": "0000313616"
+  },
+  {
+    "ticker": "DIS",
+    "name": "Walt Disney Company",
+    "cik": 1744489,
+    "cik10": "0001744489"
+  },
+  {
+    "ticker": "DUK",
+    "name": "Duke Energy",
+    "cik": 1326160,
+    "cik10": "0001326160"
+  },
+  {
+    "ticker": "EMR",
+    "name": "Emerson Electric",
+    "cik": 32604,
+    "cik10": "0000032604"
+  },
+  {
+    "ticker": "FDX",
+    "name": "FedEx",
+    "cik": 1048911,
+    "cik10": "0001048911"
+  },
+  {
+    "ticker": "GD",
+    "name": "General Dynamics",
+    "cik": 40533,
+    "cik10": "0000040533"
+  },
+  {
+    "ticker": "GE",
+    "name": "GE Aerospace",
+    "cik": 40545,
+    "cik10": "0000040545"
+  },
+  {
+    "ticker": "GEV",
+    "name": "GE Vernova",
+    "cik": 1996810,
+    "cik10": "0001996810"
+  },
+  {
+    "ticker": "GILD",
+    "name": "Gilead Sciences",
+    "cik": 882095,
+    "cik10": "0000882095"
+  },
+  {
+    "ticker": "GM",
+    "name": "General Motors",
+    "cik": 1467858,
+    "cik10": "0001467858"
+  },
+  {
+    "ticker": "GOOG",
+    "name": "Alphabet Inc. (Class C)",
+    "cik": 1652044,
+    "cik10": "0001652044"
+  },
+  {
+    "ticker": "GOOGL",
+    "name": "Alphabet Inc. (Class A)",
+    "cik": 1652044,
+    "cik10": "0001652044"
+  },
+  {
+    "ticker": "GS",
+    "name": "Goldman Sachs",
+    "cik": 886982,
+    "cik10": "0000886982"
+  },
+  {
+    "ticker": "HD",
+    "name": "Home Depot",
+    "cik": 354950,
+    "cik10": "0000354950"
+  },
+  {
+    "ticker": "HON",
+    "name": "Honeywell",
+    "cik": 773840,
+    "cik10": "0000773840"
+  },
+  {
+    "ticker": "IBM",
+    "name": "IBM",
+    "cik": 51143,
+    "cik10": "0000051143"
+  },
+  {
+    "ticker": "INTC",
+    "name": "Intel",
+    "cik": 50863,
+    "cik10": "0000050863"
+  },
+  {
+    "ticker": "INTU",
+    "name": "Intuit",
+    "cik": 896878,
+    "cik10": "0000896878"
+  },
+  {
+    "ticker": "ISRG",
+    "name": "Intuitive Surgical",
+    "cik": 1035267,
+    "cik10": "0001035267"
+  },
+  {
+    "ticker": "JNJ",
+    "name": "Johnson & Johnson",
+    "cik": 200406,
+    "cik10": "0000200406"
+  },
+  {
+    "ticker": "JPM",
+    "name": "JPMorgan Chase",
+    "cik": 19617,
+    "cik10": "0000019617"
+  },
+  {
+    "ticker": "KO",
+    "name": "Coca-Cola Company",
+    "cik": 21344,
+    "cik10": "0000021344"
+  },
+  {
+    "ticker": "LIN",
+    "name": "Linde plc",
+    "cik": 1707925,
+    "cik10": "0001707925"
+  },
+  {
+    "ticker": "LLY",
+    "name": "Eli Lilly and Company",
+    "cik": 59478,
+    "cik10": "0000059478"
+  },
+  {
+    "ticker": "LMT",
+    "name": "Lockheed Martin",
+    "cik": 936468,
+    "cik10": "0000936468"
+  },
+  {
+    "ticker": "LOW",
+    "name": "Lowe's",
+    "cik": 60667,
+    "cik10": "0000060667"
+  },
+  {
+    "ticker": "LRCX",
+    "name": "Lam Research",
+    "cik": 707549,
+    "cik10": "0000707549"
+  },
+  {
+    "ticker": "MA",
+    "name": "Mastercard",
+    "cik": 1141391,
+    "cik10": "0001141391"
+  },
+  {
+    "ticker": "MCD",
+    "name": "McDonald's",
+    "cik": 63908,
+    "cik10": "0000063908"
+  },
+  {
+    "ticker": "MDLZ",
+    "name": "Mondelez International",
+    "cik": 1103982,
+    "cik10": "0001103982"
+  },
+  {
+    "ticker": "MDT",
+    "name": "Medtronic",
+    "cik": 1613103,
+    "cik10": "0001613103"
+  },
+  {
+    "ticker": "META",
+    "name": "Meta Platforms",
+    "cik": 1326801,
+    "cik10": "0001326801"
+  },
+  {
+    "ticker": "MMM",
+    "name": "3M",
+    "cik": 66740,
+    "cik10": "0000066740"
+  },
+  {
+    "ticker": "MO",
+    "name": "Altria",
+    "cik": 764180,
+    "cik10": "0000764180"
+  },
+  {
+    "ticker": "MRK",
+    "name": "Merck & Co.",
+    "cik": 310158,
+    "cik10": "0000310158"
+  },
+  {
+    "ticker": "MS",
+    "name": "Morgan Stanley",
+    "cik": 895421,
+    "cik10": "0000895421"
+  },
+  {
+    "ticker": "MSFT",
+    "name": "Microsoft",
+    "cik": 789019,
+    "cik10": "0000789019"
+  },
+  {
+    "ticker": "MU",
+    "name": "Micron Technology",
+    "cik": 723125,
+    "cik10": "0000723125"
+  },
+  {
+    "ticker": "NEE",
+    "name": "NextEra Energy",
+    "cik": 753308,
+    "cik10": "0000753308"
+  },
+  {
+    "ticker": "NFLX",
+    "name": "Netflix, Inc.",
+    "cik": 1065280,
+    "cik10": "0001065280"
+  },
+  {
+    "ticker": "NKE",
+    "name": "Nike, Inc.",
+    "cik": 320187,
+    "cik10": "0000320187"
+  },
+  {
+    "ticker": "NOW",
+    "name": "ServiceNow",
+    "cik": 1373715,
+    "cik10": "0001373715"
+  },
+  {
+    "ticker": "NVDA",
+    "name": "Nvidia",
+    "cik": 1045810,
+    "cik10": "0001045810"
+  },
+  {
+    "ticker": "ORCL",
+    "name": "Oracle Corporation",
+    "cik": 1341439,
+    "cik10": "0001341439"
+  },
+  {
+    "ticker": "PEP",
+    "name": "PepsiCo",
+    "cik": 77476,
+    "cik10": "0000077476"
+  },
+  {
+    "ticker": "PFE",
+    "name": "Pfizer",
+    "cik": 78003,
+    "cik10": "0000078003"
+  },
+  {
+    "ticker": "PG",
+    "name": "Procter & Gamble",
+    "cik": 80424,
+    "cik10": "0000080424"
+  },
+  {
+    "ticker": "PLTR",
+    "name": "Palantir Technologies",
+    "cik": 1321655,
+    "cik10": "0001321655"
+  },
+  {
+    "ticker": "PM",
+    "name": "Philip Morris International",
+    "cik": 1413329,
+    "cik10": "0001413329"
+  },
+  {
+    "ticker": "QCOM",
+    "name": "Qualcomm",
+    "cik": 804328,
+    "cik10": "0000804328"
+  },
+  {
+    "ticker": "RTX",
+    "name": "RTX Corporation",
+    "cik": 101829,
+    "cik10": "0000101829"
+  },
+  {
+    "ticker": "SBUX",
+    "name": "Starbucks",
+    "cik": 829224,
+    "cik10": "0000829224"
+  },
+  {
+    "ticker": "SCHW",
+    "name": "Charles Schwab Corporation",
+    "cik": 316709,
+    "cik10": "0000316709"
+  },
+  {
+    "ticker": "SO",
+    "name": "Southern Company",
+    "cik": 92122,
+    "cik10": "0000092122"
+  },
+  {
+    "ticker": "SPG",
+    "name": "Simon Property Group",
+    "cik": 1063761,
+    "cik10": "0001063761"
+  },
+  {
+    "ticker": "T",
+    "name": "AT&T",
+    "cik": 732717,
+    "cik10": "0000732717"
+  },
+  {
+    "ticker": "TMO",
+    "name": "Thermo Fisher Scientific",
+    "cik": 97745,
+    "cik10": "0000097745"
+  },
+  {
+    "ticker": "TMUS",
+    "name": "T-Mobile US",
+    "cik": 1283699,
+    "cik10": "0001283699"
+  },
+  {
+    "ticker": "TSLA",
+    "name": "Tesla, Inc.",
+    "cik": 1318605,
+    "cik10": "0001318605"
+  },
+  {
+    "ticker": "TXN",
+    "name": "Texas Instruments",
+    "cik": 97476,
+    "cik10": "0000097476"
+  },
+  {
+    "ticker": "UBER",
+    "name": "Uber",
+    "cik": 1543151,
+    "cik10": "0001543151"
+  },
+  {
+    "ticker": "UNH",
+    "name": "UnitedHealth Group",
+    "cik": 731766,
+    "cik10": "0000731766"
+  },
+  {
+    "ticker": "UNP",
+    "name": "Union Pacific Corporation",
+    "cik": 100885,
+    "cik10": "0000100885"
+  },
+  {
+    "ticker": "UPS",
+    "name": "United Parcel Service",
+    "cik": 1090727,
+    "cik10": "0001090727"
+  },
+  {
+    "ticker": "USB",
+    "name": "U.S. Bancorp",
+    "cik": 36104,
+    "cik10": "0000036104"
+  },
+  {
+    "ticker": "V",
+    "name": "Visa Inc.",
+    "cik": 1403161,
+    "cik10": "0001403161"
+  },
+  {
+    "ticker": "VZ",
+    "name": "Verizon",
+    "cik": 732712,
+    "cik10": "0000732712"
+  },
+  {
+    "ticker": "WFC",
+    "name": "Wells Fargo",
+    "cik": 72971,
+    "cik10": "0000072971"
+  },
+  {
+    "ticker": "WMT",
+    "name": "Walmart",
+    "cik": 104169,
+    "cik10": "0000104169"
+  },
+  {
+    "ticker": "XOM",
+    "name": "ExxonMobil",
+    "cik": 34088,
+    "cik10": "0000034088"
+  }
+]

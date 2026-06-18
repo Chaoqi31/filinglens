@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# env / secrets
+.env
+.env.local
+
+# downloaded data (large; reproducible via scripts) — keep curated universe list
+data/filings/
+data/facts/
+data/pages/
+data/financebench/
+
+# eval outputs are large/regenerated; keep only the summary table committed
+eval_results/runs/
+
+# node / next.js
+node_modules/
+web/.next/
+web/out/
+
+# misc
+.DS_Store
+*.log

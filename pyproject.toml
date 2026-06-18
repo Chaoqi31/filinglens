@@ -1,0 +1,62 @@
+[project]
+name = "filinglens"
+version = "0.1.0"
+description = "Production-grade multimodal RAG over SEC 10-K/10-Q filings, with XBRL ground-truth evaluation."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    # data ingestion + core
+    "httpx>=0.27",
+    "edgartools>=4.6",
+    "pandas>=2.2",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "python-dotenv>=1.0",
+    "typer>=0.12",
+    "rich>=13.7",
+    "tenacity>=8.3",
+    # retrieval + generation (lightweight clients)
+    "qdrant-client>=1.12",
+    "anthropic>=0.40",
+]
+
+[project.optional-dependencies]
+# Heavy ML — installed on Modal GPU images, not needed for local data/eval-orchestration work.
+ml = [
+    "torch>=2.4",
+    "transformers>=4.45",
+    "FlagEmbedding>=1.3",      # BGE-M3 dense+sparse, BGE-reranker-v2-m3
+    "colpali-engine>=0.3",     # ColQwen2.5 visual late-interaction
+    "pymupdf>=1.24",           # PDF -> page images
+    "pillow>=10.4",
+]
+# Evaluation harness
+eval = [
+    "ragas>=0.2",
+    "datasets>=3.0",           # FinanceBench from HuggingFace
+    "scikit-learn>=1.5",       # ranking metrics helpers
+]
+# Serving stack
+serving = [
+    "modal>=0.64",
+    "fastapi>=0.115",
+    "langgraph>=0.2",          # CRAG self-correction graph
+    "langchain-core>=0.3",
+    "arize-phoenix>=5.0",      # observability
+    "openinference-instrumentation-anthropic>=0.1",
+]
+dev = ["pytest>=8.3", "ruff>=0.6", "ipykernel>=6.29"]
+
+[project.scripts]
+filinglens = "filinglens.cli:app"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["filinglens"]
