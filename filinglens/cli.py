@@ -43,6 +43,14 @@ def ingest_filings(
     download_universe_filings(years=years, company_limit=limit or None)
 
 
+@ingest_app.command("chunk")
+def ingest_chunk(limit: int = typer.Option(0, help="Limit number of filings (0 = all).")) -> None:
+    """Section-aware + parent-child chunk all downloaded filings."""
+    from filinglens.ingest.chunk import chunk_all
+
+    chunk_all(limit=limit or None)
+
+
 @eval_app.command("questions")
 def eval_questions(
     tickers: str = typer.Option("", help="Comma-separated tickers (empty = whole universe)."),
