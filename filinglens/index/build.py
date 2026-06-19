@@ -19,9 +19,9 @@ console = Console()
 CHUNKS_PATH = DATA_DIR / "chunks.jsonl"
 
 
-def iter_chunks(tickers: set[str] | None = None, limit: int | None = None):
+def iter_chunks(tickers: set[str] | None = None, limit: int | None = None, path=None):
     n = 0
-    for line in CHUNKS_PATH.open():
+    for line in (path or CHUNKS_PATH).open():
         if not line.strip():
             continue
         ch = json.loads(line)
@@ -75,25 +75,29 @@ def build_index_modal(
     limit: int | None = None,
     batch_size: int = 64,
     resume: bool = False,
+    chunks_path=None,
+    recreate: bool = True,
+    checkpoint: bool = True,
 ) -> int:
     """Embed on Modal GPU (BGE-M3), upsert to local Qdrant. Resumable via a checkpoint.
 
     The long-running local driver can be killed (machine sleep, etc.); with resume=True it
     skips chunks already processed (file order) instead of recreating + re-embedding, so each
-    restart advances. Checkpoint is written after every batch.
+    restart advances. `checkpoint=False` (used for the small financials file) avoids touching
+    the main text-index checkpoint.
     """
     from filinglens.serving.modal_embed import Embedder, app
 
     tset = {t.upper() for t in tickers} if tickers else None
-    chunks = list(iter_chunks(tickers=tset, limit=limit))
+    chunks = list(iter_chunks(tickers=tset, limit=limit, path=chunks_path))
 
-    if resume and CHECKPOINT_PATH.exists():
+    if resume and checkpoint and CHECKPOINT_PATH.exists():
         done = json.loads(CHECKPOINT_PATH.read_text()).get("done", 0)
         qs.ensure_collection(recreate=False)
         console.print(f"[yellow]Resuming from chunk {done}/{len(chunks)}[/yellow]")
     else:
         done = 0
-        qs.ensure_collection(recreate=True)
+        qs.ensure_collection(recreate=recreate)
 
     remaining = chunks[done:]
     console.print(f"[cyan]Embedding {len(remaining)} chunks on Modal GPU...[/cyan]")
@@ -106,7 +110,8 @@ def build_index_modal(
         for cb, embs in zip(chunk_batches, embedder.embed.map(text_batches)):
             qs.upsert_chunks(cb, embs)
             total += len(cb)
-            CHECKPOINT_PATH.write_text(json.dumps({"done": total}))
+            if checkpoint:
+                CHECKPOINT_PATH.write_text(json.dumps({"done": total}))
             if total % 10000 < batch_size:
                 console.print(f"[cyan]indexed {total}/{len(chunks)} chunks...[/cyan]")
 
