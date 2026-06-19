@@ -23,11 +23,11 @@ DENSE_DIM = 1024
 
 
 @app.cls(
-    gpu="A100",
+    gpu="A10G",  # BGE-M3 fp16 fits comfortably; cheaper than A100 for this throughput
     volumes={"/root/.cache/huggingface": hf_cache},
     timeout=3600,
-    max_containers=8,
-    scaledown_window=120,
+    max_containers=4,
+    scaledown_window=60,
 )
 class Embedder:
     @modal.enter()

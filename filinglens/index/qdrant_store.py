@@ -21,7 +21,8 @@ COLLECTION = "filinglens_chunks"
 
 
 def get_client() -> QdrantClient:
-    return QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key or None)
+    # Generous timeout: bulk upserts can briefly block on disk flush under heavy ingest.
+    return QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key or None, timeout=120)
 
 
 def ensure_collection(name: str = COLLECTION, *, recreate: bool = False) -> None:
@@ -64,7 +65,9 @@ def upsert_chunks(chunks: list[dict], embeddings: list[dict], name: str = COLLEC
                 },
             )
         )
-    c.upsert(name, points=points, wait=True)
+    # wait=False: Qdrant ingests asynchronously so the loop keeps pace with GPU embedding
+    # (avoids upstream back-pressure / request timeouts during bulk load).
+    c.upsert(name, points=points, wait=False)
 
 
 def dense_search(query_emb: dict, limit: int = 20, name: str = COLLECTION) -> list[dict]:
