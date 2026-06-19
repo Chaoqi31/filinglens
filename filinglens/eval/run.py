@@ -71,8 +71,12 @@ def run_variant(
     by_type: dict[str, dict] = {}
 
     for q in track(questions, description=f"eval [{variant}]"):
+        # For filter variants, give retrieval the company the question names (eval ground truth).
+        tks = None
+        if variant.startswith("filter"):
+            tks = q["company"] if isinstance(q["company"], list) else [q["company"]]
         try:
-            out = pipeline.run_query(q["question"], variant=variant, k=k, think=think)
+            out = pipeline.run_query(q["question"], variant=variant, k=k, think=think, tickers=tks)
         except Exception as exc:  # noqa: BLE001 - record skip, keep going
             console.print(f"[red]skip {q['id']}: {exc}[/red]")
             continue
