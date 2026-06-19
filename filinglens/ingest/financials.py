@@ -1,16 +1,17 @@
-"""Extract structured financial statements from filings as clean, retrievable chunks.
+"""Extract structured financial statements as SINGLE-PERIOD chunks.
 
-edgartools `.text()` mangles financial-statement tables, so the exact line-item numbers often
-don't survive into the narrative chunks (e.g. BNY: 0/9065 chunks held its net income). Here we
-pull each filing's income statement / balance sheet / cash-flow statement via edgartools' XBRL
-parser and render them to clean markdown tables — the numbers are present, labeled, and
-period-tagged, so numeric retrieval (company-filtered + reranked) can find them.
+The first attempt rendered each statement as a 3-year markdown table — but the model then read
+the wrong fiscal-year column. edgartools' to_dataframe() exposes clean line-item labels and
+full-dollar values per period. We emit one chunk per statement per filing for the filing's
+PRIMARY (most-recent) period, labeled with its fiscal year, so the year is unambiguous and the
+value needs no unit conversion. This directly targets the wrong-cell extraction bottleneck.
 """
 
 from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 
 from edgar import Company, set_identity
 from rich.console import Console
@@ -21,34 +22,69 @@ from filinglens.ingest.universe import load_resolved_universe
 
 console = Console()
 FIN_CHUNKS_PATH = DATA_DIR / "financial_chunks.jsonl"
-_STATEMENTS = ("income_statement", "balance_sheet", "cashflow_statement")
-_MAX_CHARS = 4000
+_STATEMENTS = (
+    ("income_statement", "Income Statement"),
+    ("balance_sheet", "Balance Sheet"),
+    ("cashflow_statement", "Cash Flow Statement"),
+)
+_DATE_COL = re.compile(r"^(\d{4})-\d{2}-\d{2}")
 
 
-def _statement_markdown(obj) -> list[tuple[str, str]]:
-    """Return [(statement_name, markdown)] for whatever statements this filing exposes."""
-    out: list[tuple[str, str]] = []
+def _fmt(v: float) -> str:
+    return f"${v:,.0f}" if abs(v) >= 100 else f"{v:,.4f}"
+
+
+def _statement_chunks(obj, company: dict, filing) -> list[dict]:
+    """One single-period chunk per statement (the filing's primary period)."""
+    import pandas as pd
+
     fin = getattr(obj, "financials", None)
     if fin is None:
-        return out
-    for name in _STATEMENTS:
-        meth = getattr(fin, name, None)
+        return []
+    chunks: list[dict] = []
+    for attr, nice in _STATEMENTS:
+        meth = getattr(fin, attr, None)
         if meth is None:
             continue
         try:
-            stmt = meth() if callable(meth) else meth
-            md = stmt.to_markdown()
-            if md and md.strip():
-                out.append((name, md[:_MAX_CHARS]))
-        except Exception:  # noqa: BLE001 - some filings lack a given statement
+            df = meth().to_dataframe() if callable(meth) else meth.to_dataframe()
+        except Exception:  # noqa: BLE001
             continue
-    return out
+        date_cols = [c for c in df.columns if _DATE_COL.match(str(c))]
+        if not date_cols:
+            continue
+        primary = date_cols[0]  # columns are newest-first; primary = this filing's period
+        fy = _DATE_COL.match(str(primary)).group(1)
+        # main line items only (skip segment/dimension breakdown rows)
+        main = df[df["dimension"] == False] if "dimension" in df.columns else df  # noqa: E712
+        lines = []
+        for _, r in main.iterrows():
+            val = r[primary]
+            label = str(r.get("label") or "").strip()
+            if label and pd.notna(val):
+                lines.append(f"{label}: {_fmt(float(val))}")
+        if not lines:
+            continue
+        chunks.append(
+            {
+                "id": f"{filing.accession_no}::FINP::{attr}::{fy}",
+                "accession": filing.accession_no,
+                "ticker": company["ticker"],
+                "form": filing.form,
+                "section": f"Financial Statement: {nice} (FY{fy})",
+                "text": (
+                    f"{company['name']} ({company['ticker']}) {filing.form} — {nice}, "
+                    f"fiscal year {fy} (values in US dollars)\n" + "\n".join(lines)
+                ),
+            }
+        )
+    return chunks
 
 
 def build_financial_chunks(tickers: list[str] | None = None, years: int = 5) -> int:
-    """Build financial-statement chunks for the universe (or a ticker subset). Returns count."""
+    """Build single-period financial-statement chunks for the universe (or a subset)."""
     set_identity(settings.sec_user_agent)
-    try:  # XBRL fetch can hit SSL cert issues; use the OS trust store
+    try:
         from edgar import configure_http
 
         configure_http(use_system_certs=True)
@@ -69,6 +105,9 @@ def build_financial_chunks(tickers: list[str] | None = None, years: int = 5) -> 
                 console.print(f"[red]{company['ticker']}: {exc}[/red]")
                 continue
             for f in filings:
+                # Annual statements only — eval values are FY (10-K); 10-Q figures are quarterly.
+                if f.form not in ("10-K", "10-K/A"):
+                    continue
                 fdate = f.filing_date
                 if isinstance(fdate, str):
                     fdate = dt.date.fromisoformat(fdate[:10])
@@ -78,17 +117,8 @@ def build_financial_chunks(tickers: list[str] | None = None, years: int = 5) -> 
                     obj = f.obj()
                 except Exception:  # noqa: BLE001
                     continue
-                for name, md in _statement_markdown(obj):
-                    rec = {
-                        "id": f"{f.accession_no}::FIN::{name}",
-                        "accession": f.accession_no,
-                        "ticker": company["ticker"],
-                        "form": f.form,
-                        "section": f"Financial Statement: {name}",
-                        "text": f"{company['name']} ({company['ticker']}) {f.form} "
-                        f"period {f.period_of_report}\n\n{md}",
-                    }
+                for rec in _statement_chunks(obj, company, f):
                     out.write(json.dumps(rec) + "\n")
                     written += 1
-    console.print(f"[green]Wrote {written} financial-statement chunks -> {FIN_CHUNKS_PATH}[/green]")
+    console.print(f"[green]Wrote {written} single-period financial chunks -> {FIN_CHUNKS_PATH}[/green]")
     return written
