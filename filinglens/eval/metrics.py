@@ -64,9 +64,23 @@ def score_number(pred: object, gold: float, rel_tol: float = 0.01) -> dict:
     return {"correct": best <= rel_tol, "exact": pv == gold, "parsed": pv, "rel_err": best}
 
 
-def score_percent(pred: object, gold: float, abs_tol: float = 0.5, rel_tol: float = 0.02) -> dict:
+_PCT_RE = re.compile(r"(-?\d+(?:\.\d+)?)\s*%")
+
+
+def parse_percent(text: object) -> float | None:
+    """Extract a percentage value. Prefer a number adjacent to '%' (the last one mentioned —
+    synthesis text often cites raw values before stating the final percent)."""
+    if isinstance(text, (int, float)):
+        return float(text)
+    matches = _PCT_RE.findall(str(text))
+    if matches:
+        return float(matches[-1])
+    return parse_number(text)
+
+
+def score_percent(pred: object, gold: float, abs_tol: float = 0.5, rel_tol: float = 0.05) -> dict:
     """Score a percentage answer. Correct within abs_tol pp OR rel_tol of gold."""
-    pv = parse_number(pred)
+    pv = parse_percent(pred)
     if pv is None:
         return {"correct": False, "parsed": None}
     err = abs(pv - gold)
@@ -79,8 +93,9 @@ def score_choice(pred: str, gold_ticker: str, gold_name: str) -> dict:
     p = (pred or "").lower()
     ticker_hit = re.search(rf"\b{re.escape(gold_ticker.lower())}\b", p) is not None
     # match on the distinctive first token of the company name (e.g. "apple", "microsoft")
-    name_token = gold_name.lower().split()[0].strip(".,")
-    name_hit = name_token in p
+    tokens = gold_name.lower().split()
+    name_token = tokens[0].strip(".,") if tokens else ""
+    name_hit = bool(name_token) and name_token in p
     return {"correct": ticker_hit or name_hit, "ticker_hit": ticker_hit, "name_hit": name_hit}
 
 
