@@ -59,6 +59,7 @@ def run_variant(
     By default only scores questions whose companies are actually in the index, so partial
     indexes (e.g. before the full corpus is built) still yield valid metrics.
     """
+    from filinglens.config import settings
     from filinglens.index import qdrant_store as qs
 
     names = _name_map()
@@ -66,38 +67,53 @@ def run_variant(
     questions = load_sample(n, seed, covered=covered)
     if covered is not None:
         console.print(f"[cyan]{len(covered)} indexed companies; sampling {len(questions)} questions[/cyan]")
-    retrieval: list[tuple[list, set]] = []
-    correct = total = 0
-    by_type: dict[str, dict] = {}
 
-    for q in track(questions, description=f"eval [{variant}]"):
-        # For filter variants, give retrieval the company the question names (eval ground truth).
-        tks = None
-        if variant.startswith("filter") or variant == "decompose":
-            tks = q["company"] if isinstance(q["company"], list) else [q["company"]]
-        try:
-            out = pipeline.run_query(q["question"], variant=variant, k=k, think=think, tickers=tks)
-        except Exception as exc:  # noqa: BLE001 - record skip, keep going
-            console.print(f"[red]skip {q['id']}: {exc}[/red]")
-            continue
-        gold = set(q["gold_accns"])
-        retrieval.append((out["ranked_accessions"], gold))
+    # Resumable: per-question results to a jsonl so a killed long run continues, not restarts.
+    progress_path = RUNS_DIR / f"{variant}_progress.jsonl"
+    done: dict[str, dict] = {}
+    if progress_path.exists():
+        for line in progress_path.read_text().splitlines():
+            if line.strip():
+                rec = json.loads(line)
+                done[rec["id"]] = rec
+    if done:
+        console.print(f"[yellow]resuming {variant}: {len(done)} already scored[/yellow]")
 
-        ans = q["answer"]
-        if ans["kind"] == "choice":
-            gold_name = names.get(str(ans["value"]), "")
+    with progress_path.open("a") as pf:
+        for q in track(questions, description=f"eval [{variant}]"):
+            if q["id"] in done:
+                continue
+            tks = None
+            if variant.startswith("filter") or variant == "decompose":
+                tks = q["company"] if isinstance(q["company"], list) else [q["company"]]
+            try:
+                out = pipeline.run_query(q["question"], variant=variant, k=k, think=think, tickers=tks)
+            except Exception as exc:  # noqa: BLE001 - record skip, keep going
+                console.print(f"[red]skip {q['id']}: {exc}[/red]")
+                continue
+            ans = q["answer"]
+            gold_name = names.get(str(ans["value"]), "") if ans["kind"] == "choice" else ""
             score = metrics.score_answer(out["answer"], ans, gold_name=gold_name)
-        else:
-            score = metrics.score_answer(out["answer"], ans)
+            rec = {
+                "id": q["id"],
+                "type": q["type"],
+                "correct": bool(score["correct"]),
+                "ranked": out["ranked_accessions"],
+                "gold": sorted(set(q["gold_accns"])),
+            }
+            pf.write(json.dumps(rec) + "\n")
+            pf.flush()
+            done[q["id"]] = rec
 
-        total += 1
-        ok = bool(score["correct"])
-        correct += int(ok)
-        bt = by_type.setdefault(q["type"], {"n": 0, "correct": 0})
+    sample = [done[q["id"]] for q in questions if q["id"] in done]
+    retrieval = [(r["ranked"], set(r["gold"])) for r in sample]
+    correct = sum(int(r["correct"]) for r in sample)
+    total = len(sample)
+    by_type = {}
+    for r in sample:
+        bt = by_type.setdefault(r["type"], {"n": 0, "correct": 0})
         bt["n"] += 1
-        bt["correct"] += int(ok)
-
-    from filinglens.config import settings
+        bt["correct"] += int(r["correct"])
 
     result = {
         "variant": variant,
