@@ -32,18 +32,40 @@ def _name_map() -> dict[str, str]:
     return {c["ticker"]: c["name"] for c in load_resolved_universe()}
 
 
-def load_sample(n: int, seed: int = 0) -> list[dict]:
+def _eligible(q: dict, covered: set[str]) -> bool:
+    c = q["company"]
+    return (c in covered) if isinstance(c, str) else all(x in covered for x in c)
+
+
+def load_sample(n: int, seed: int = 0, covered: set[str] | None = None) -> list[dict]:
     rows = [json.loads(line) for line in NUMERIC_QUESTIONS_PATH.read_text().splitlines() if line.strip()]
+    if covered is not None:
+        rows = [q for q in rows if _eligible(q, covered)]
     random.Random(seed).shuffle(rows)
     return rows[:n] if n else rows
 
 
 def run_variant(
-    variant: str, n: int = 200, k: int = 6, seed: int = 0, think: bool = False, stamp: str = ""
+    variant: str,
+    n: int = 200,
+    k: int = 6,
+    seed: int = 0,
+    think: bool = False,
+    stamp: str = "",
+    restrict_to_indexed: bool = True,
 ) -> dict:
-    """Run one ablation variant; write + return its metrics."""
+    """Run one ablation variant; write + return its metrics.
+
+    By default only scores questions whose companies are actually in the index, so partial
+    indexes (e.g. before the full corpus is built) still yield valid metrics.
+    """
+    from filinglens.index import qdrant_store as qs
+
     names = _name_map()
-    questions = load_sample(n, seed)
+    covered = qs.indexed_tickers() if restrict_to_indexed else None
+    questions = load_sample(n, seed, covered=covered)
+    if covered is not None:
+        console.print(f"[cyan]{len(covered)} indexed companies; sampling {len(questions)} questions[/cyan]")
     retrieval: list[tuple[list, set]] = []
     correct = total = 0
     by_type: dict[str, dict] = {}

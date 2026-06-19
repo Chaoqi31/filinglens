@@ -70,6 +70,24 @@ def upsert_chunks(chunks: list[dict], embeddings: list[dict], name: str = COLLEC
     c.upsert(name, points=points, wait=False)
 
 
+def indexed_tickers(name: str = COLLECTION) -> set[str]:
+    """Distinct ticker values currently in the collection (so eval only scores covered firms)."""
+    c = get_client()
+    try:
+        res = c.facet(collection_name=name, key="ticker", limit=500)
+        return {h.value for h in res.hits}
+    except Exception:  # noqa: BLE001 - fall back to a scroll if facet is unavailable
+        tickers: set[str] = set()
+        offset = None
+        while True:
+            pts, offset = c.scroll(name, with_payload=["ticker"], limit=2000, offset=offset)
+            for p in pts:
+                tickers.add(p.payload["ticker"])
+            if offset is None:
+                break
+        return tickers
+
+
 def dense_search(query_emb: dict, limit: int = 20, name: str = COLLECTION) -> list[dict]:
     """Baseline retrieval: dense vector only."""
     res = get_client().query_points(
