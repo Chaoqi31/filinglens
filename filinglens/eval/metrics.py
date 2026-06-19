@@ -50,13 +50,18 @@ def parse_number(text: object) -> float | None:
 
 
 def score_number(pred: object, gold: float, rel_tol: float = 0.01) -> dict:
-    """Score a monetary/count answer. Correct iff within rel_tol of gold."""
+    """Score a monetary/count answer, tolerant of unit scale.
+
+    SEC financial statements report "in thousands"/"in millions", so a model that reads the
+    correct line item may answer 7,264,787 when the full-dollar gold is 7,264,787,000. We
+    credit a match at any common scale (the figure is substantively correct).
+    """
     pv = parse_number(pred)
     if pv is None:
         return {"correct": False, "exact": False, "parsed": None}
     denom = abs(gold) if gold != 0 else 1.0
-    rel_err = abs(pv - gold) / denom
-    return {"correct": rel_err <= rel_tol, "exact": pv == gold, "parsed": pv, "rel_err": rel_err}
+    best = min(abs(pv * s - gold) / denom for s in (1, 1e3, 1e6, 1e-3, 1e-6))
+    return {"correct": best <= rel_tol, "exact": pv == gold, "parsed": pv, "rel_err": best}
 
 
 def score_percent(pred: object, gold: float, abs_tol: float = 0.5, rel_tol: float = 0.02) -> dict:

@@ -7,22 +7,84 @@ eval scores against XBRL gold filings.
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 from filinglens.index import embed
 from filinglens.index import qdrant_store as qs
 from filinglens.rag import generate
 
-RETRIEVERS = {
-    "dense": qs.dense_search,     # baseline: dense vectors only
-    "hybrid": qs.hybrid_search,   # dense + sparse fused with RRF
-}
+RERANK_POOL = 80  # candidates pulled before cross-encoder reranking (cheap once company-filtered)
+_SUFFIXES = (
+    " incorporated", " inc.", " inc", " corporation", " corp.", " company", " co.",
+    " plc", " group", " holdings", " international", " & co.", ", inc.",
+)
 
 
-def run_query(question: str, *, variant: str = "hybrid", k: int = 6, think: bool = False) -> dict:
-    """Retrieve top-k with the chosen variant and generate a grounded answer."""
-    if variant not in RETRIEVERS:
-        raise ValueError(f"unknown retrieval variant: {variant}")
+@lru_cache(maxsize=1)
+def _name_index() -> list[tuple[str, str]]:
+    """(normalized company name, ticker), longest name first for greedy matching."""
+    from filinglens.ingest.universe import load_resolved_universe
+
+    out: list[tuple[str, str]] = []
+    for c in load_resolved_universe():
+        nm = c["name"].lower()
+        for suf in _SUFFIXES:
+            nm = nm.replace(suf, "")
+        nm = nm.strip(" .,&")
+        if nm:
+            out.append((nm, c["ticker"]))
+    out.sort(key=lambda x: -len(x[0]))
+    return out
+
+
+def extract_tickers(question: str) -> list[str]:
+    """Find which universe companies a question names (entity-aware retrieval filter)."""
+    q = question.lower()
+    found: list[str] = []
+    for nm, tk in _name_index():
+        if nm in q and tk not in found:
+            found.append(tk)
+    return found
+
+
+def run_query(
+    question: str,
+    *,
+    variant: str = "hybrid",
+    k: int = 6,
+    think: bool = False,
+    tickers: list[str] | None = None,
+) -> dict:
+    """Retrieve top-k with the chosen variant and generate a grounded answer.
+
+    Variants:
+      dense           - dense vectors only (baseline)
+      hybrid          - dense + sparse RRF
+      rerank          - hybrid pool -> cross-encoder -> top-k
+      filter          - hybrid, pre-filtered to the company named in the query
+      filter_rerank   - company-filtered pool -> cross-encoder -> top-k
+    For 'filter*' variants, the company is taken from `tickers` (eval) or extracted from text.
+    """
     query_emb = embed.embed_query(question)
-    hits = RETRIEVERS[variant](query_emb, limit=k)
+    use_filter = variant.startswith("filter")
+    tks = (tickers or extract_tickers(question)) if use_filter else None
+
+    if variant == "dense":
+        hits = qs.dense_search(query_emb, limit=k)
+    elif variant == "hybrid":
+        hits = qs.hybrid_search(query_emb, limit=k)
+    elif variant == "rerank":
+        from filinglens.rag.rerank import rerank
+
+        hits = rerank(question, qs.hybrid_search(query_emb, limit=RERANK_POOL), k)
+    elif variant == "filter":
+        hits = qs.hybrid_search(query_emb, limit=k, tickers=tks)
+    elif variant == "filter_rerank":
+        from filinglens.rag.rerank import rerank
+
+        hits = rerank(question, qs.hybrid_search(query_emb, limit=RERANK_POOL, tickers=tks), k)
+    else:
+        raise ValueError(f"unknown retrieval variant: {variant}")
 
     ranked: list[str] = []
     seen: set[str] = set()

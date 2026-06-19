@@ -62,15 +62,21 @@ def _annual_facts(gaap: dict, concept: str, unit: str) -> dict[int, dict]:
     ]
     latest_by_end: dict[str, dict] = {}
     min_fy_by_end: dict[str, int] = {}
+    accns_by_end: dict[str, set[str]] = {}
     for u in rows:
         e = u["end"]
         if e not in latest_by_end or u.get("filed", "") > latest_by_end[e].get("filed", ""):
             latest_by_end[e] = u
         min_fy_by_end[e] = min(min_fy_by_end.get(e, u["fy"]), u["fy"])
+        accns_by_end.setdefault(e, set()).add(u["accn"])
 
     by_year: dict[int, dict] = {}
     for e, u in latest_by_end.items():
-        by_year[min_fy_by_end[e]] = u
+        # gold = every filing that reports this period (original 10-K + later comparatives),
+        # since the value (and thus a correct retrieval) appears in all of them.
+        fact = dict(u)
+        fact["_accns"] = sorted(accns_by_end[e])
+        by_year[min_fy_by_end[e]] = fact
     return by_year
 
 
@@ -136,7 +142,7 @@ def build_numeric_questions(
                         "company": ticker,
                         "concept": label,
                         "fy": y,
-                        "gold_accns": [f["accn"]],
+                        "gold_accns": f["_accns"],
                         "source": "xbrl_companyfacts",
                     }
                 )
@@ -159,7 +165,7 @@ def build_numeric_questions(
                             "company": ticker,
                             "concept": label,
                             "fy": [a, b],
-                            "gold_accns": [by_year[a]["accn"], by_year[b]["accn"]],
+                            "gold_accns": sorted(set(by_year[a]["_accns"]) | set(by_year[b]["_accns"])),
                             "source": "xbrl_companyfacts",
                         }
                     )
@@ -191,7 +197,7 @@ def build_numeric_questions(
                             "company": [ta, tb],
                             "concept": label,
                             "fy": y,
-                            "gold_accns": [ya[y]["accn"], yb[y]["accn"]],
+                            "gold_accns": sorted(set(ya[y]["_accns"]) | set(yb[y]["_accns"])),
                             "source": "xbrl_companyfacts",
                         }
                     )

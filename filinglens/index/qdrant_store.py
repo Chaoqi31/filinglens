@@ -88,32 +88,56 @@ def indexed_tickers(name: str = COLLECTION) -> set[str]:
         return tickers
 
 
-def dense_search(query_emb: dict, limit: int = 20, name: str = COLLECTION) -> list[dict]:
-    """Baseline retrieval: dense vector only."""
+def _ticker_filter(tickers: list[str] | None):
+    if not tickers:
+        return None
+    return models.Filter(
+        must=[models.FieldCondition(key="ticker", match=models.MatchAny(any=tickers))]
+    )
+
+
+def dense_search(
+    query_emb: dict, limit: int = 20, name: str = COLLECTION, tickers: list[str] | None = None
+) -> list[dict]:
+    """Baseline retrieval: dense vector only, optional ticker pre-filter."""
     res = get_client().query_points(
-        name, query=query_emb["dense"], using=DENSE, limit=limit, with_payload=True
+        name,
+        query=query_emb["dense"],
+        using=DENSE,
+        limit=limit,
+        with_payload=True,
+        query_filter=_ticker_filter(tickers),
     )
     return [p.payload for p in res.points]
 
 
 def hybrid_search(
-    query_emb: dict, limit: int = 20, prefetch_limit: int = 50, name: str = COLLECTION
+    query_emb: dict,
+    limit: int = 20,
+    prefetch_limit: int = 50,
+    name: str = COLLECTION,
+    tickers: list[str] | None = None,
 ) -> list[dict]:
-    """Hybrid retrieval: dense + sparse prefetch fused with RRF."""
+    """Hybrid retrieval: dense + sparse prefetch fused with RRF, optional ticker pre-filter."""
+    qfilter = _ticker_filter(tickers)
     res = get_client().query_points(
         name,
         prefetch=[
-            models.Prefetch(query=query_emb["dense"], using=DENSE, limit=prefetch_limit),
+            models.Prefetch(
+                query=query_emb["dense"], using=DENSE, limit=prefetch_limit, filter=qfilter
+            ),
             models.Prefetch(
                 query=models.SparseVector(
                     indices=query_emb["sparse"]["indices"], values=query_emb["sparse"]["values"]
                 ),
                 using=SPARSE,
                 limit=prefetch_limit,
+                filter=qfilter,
             ),
         ],
         query=models.FusionQuery(fusion=models.Fusion.RRF),
         limit=limit,
         with_payload=True,
+        query_filter=qfilter,
     )
     return [p.payload for p in res.points]
