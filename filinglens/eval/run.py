@@ -73,7 +73,7 @@ def run_variant(
     for q in track(questions, description=f"eval [{variant}]"):
         # For filter variants, give retrieval the company the question names (eval ground truth).
         tks = None
-        if variant.startswith("filter"):
+        if variant.startswith("filter") or variant == "decompose":
             tks = q["company"] if isinstance(q["company"], list) else [q["company"]]
         try:
             out = pipeline.run_query(q["question"], variant=variant, k=k, think=think, tickers=tks)
