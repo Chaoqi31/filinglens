@@ -1,0 +1,98 @@
+"""Qdrant collection: named dense + sparse vectors, hybrid retrieval via RRF.
+
+One collection holds both BGE-M3 dense vectors and BGE-M3 learned-sparse vectors under named
+slots. Baseline retrieval uses dense only; the hybrid ablation fuses dense + sparse with
+Reciprocal Rank Fusion through Qdrant's Query API. Point IDs are derived from chunk IDs
+(uuid5) so re-indexing is idempotent.
+"""
+
+from __future__ import annotations
+
+import uuid
+
+from qdrant_client import QdrantClient, models
+
+from filinglens.config import settings
+from filinglens.index.embed import DENSE_DIM
+
+DENSE = "dense"
+SPARSE = "sparse"
+COLLECTION = "filinglens_chunks"
+
+
+def get_client() -> QdrantClient:
+    return QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key or None)
+
+
+def ensure_collection(name: str = COLLECTION, *, recreate: bool = False) -> None:
+    c = get_client()
+    if recreate and c.collection_exists(name):
+        c.delete_collection(name)
+    if not c.collection_exists(name):
+        c.create_collection(
+            name,
+            vectors_config={DENSE: models.VectorParams(size=DENSE_DIM, distance=models.Distance.COSINE)},
+            sparse_vectors_config={SPARSE: models.SparseVectorParams()},
+        )
+
+
+def _point_id(chunk_id: str) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, chunk_id))
+
+
+def upsert_chunks(chunks: list[dict], embeddings: list[dict], name: str = COLLECTION) -> None:
+    """chunks: payload dicts (must include 'id'); embeddings: [{dense, sparse}] aligned."""
+    c = get_client()
+    points = []
+    for ch, emb in zip(chunks, embeddings):
+        points.append(
+            models.PointStruct(
+                id=_point_id(ch["id"]),
+                vector={
+                    DENSE: emb["dense"],
+                    SPARSE: models.SparseVector(
+                        indices=emb["sparse"]["indices"], values=emb["sparse"]["values"]
+                    ),
+                },
+                payload={
+                    "chunk_id": ch["id"],
+                    "accession": ch["accession"],
+                    "ticker": ch["ticker"],
+                    "form": ch["form"],
+                    "section": ch["section"],
+                    "text": ch["text"],
+                },
+            )
+        )
+    c.upsert(name, points=points, wait=True)
+
+
+def dense_search(query_emb: dict, limit: int = 20, name: str = COLLECTION) -> list[dict]:
+    """Baseline retrieval: dense vector only."""
+    res = get_client().query_points(
+        name, query=query_emb["dense"], using=DENSE, limit=limit, with_payload=True
+    )
+    return [p.payload for p in res.points]
+
+
+def hybrid_search(
+    query_emb: dict, limit: int = 20, prefetch_limit: int = 50, name: str = COLLECTION
+) -> list[dict]:
+    """Hybrid retrieval: dense + sparse prefetch fused with RRF."""
+    res = get_client().query_points(
+        name,
+        prefetch=[
+            models.Prefetch(query=query_emb["dense"], using=DENSE, limit=prefetch_limit),
+            models.Prefetch(
+                query=models.SparseVector(
+                    indices=query_emb["sparse"]["indices"], values=query_emb["sparse"]["values"]
+                ),
+                using=SPARSE,
+                limit=prefetch_limit,
+            ),
+        ],
+        query=models.FusionQuery(fusion=models.Fusion.RRF),
+        limit=limit,
+        with_payload=True,
+    )
+    return [p.payload for p in res.points]

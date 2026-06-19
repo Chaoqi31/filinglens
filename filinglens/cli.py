@@ -11,8 +11,10 @@ import typer
 
 app = typer.Typer(no_args_is_help=True, help="FilingLens: SEC multimodal RAG.")
 ingest_app = typer.Typer(no_args_is_help=True, help="Data ingestion commands.")
+index_app = typer.Typer(no_args_is_help=True, help="Embedding + Qdrant indexing.")
 eval_app = typer.Typer(no_args_is_help=True, help="Evaluation commands.")
 app.add_typer(ingest_app, name="ingest")
+app.add_typer(index_app, name="index")
 app.add_typer(eval_app, name="eval")
 
 
@@ -49,6 +51,48 @@ def ingest_chunk(limit: int = typer.Option(0, help="Limit number of filings (0 =
     from filinglens.ingest.chunk import chunk_all
 
     chunk_all(limit=limit or None)
+
+
+@index_app.command("build")
+def index_build(
+    tickers: str = typer.Option("", help="Comma-separated tickers (empty = all)."),
+    limit: int = typer.Option(0, help="Max chunks (0 = all)."),
+    batch_size: int = typer.Option(64, help="Embedding batch size."),
+    recreate: bool = typer.Option(True, help="Drop and recreate the collection."),
+    modal: bool = typer.Option(False, "--modal", help="Embed on Modal GPU instead of local MPS."),
+) -> None:
+    """Embed chunks with BGE-M3 and upsert into Qdrant."""
+    tlist = [t.strip() for t in tickers.split(",") if t.strip()] or None
+    if modal:
+        from filinglens.index.build import build_index_modal
+
+        build_index_modal(tickers=tlist, limit=limit or None, batch_size=batch_size)
+    else:
+        from filinglens.index.build import build_index
+
+        build_index(tickers=tlist, limit=limit or None, batch_size=batch_size, recreate=recreate)
+
+
+@eval_app.command("run")
+def eval_run(
+    variant: str = typer.Option("hybrid", help="Retrieval variant: dense | hybrid."),
+    n: int = typer.Option(200, help="Number of sampled questions."),
+    k: int = typer.Option(6, help="Top-k retrieved chunks."),
+    seed: int = typer.Option(0, help="Sampling seed."),
+    think: bool = typer.Option(False, help="Enable LLM thinking (DeepSeek)."),
+) -> None:
+    """Run one ablation variant and write its metrics."""
+    from filinglens.eval.run import run_variant
+
+    run_variant(variant=variant, n=n, k=k, seed=seed, think=think)
+
+
+@eval_app.command("table")
+def eval_table() -> None:
+    """Print the ablation table from all completed runs."""
+    from filinglens.eval.run import ablation_table
+
+    print(ablation_table())
 
 
 @eval_app.command("questions")

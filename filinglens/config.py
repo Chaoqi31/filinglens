@@ -57,11 +57,16 @@ class Settings(BaseSettings):
     )
 
     sec_user_agent: str = "FilingLens example@example.com"
+    # LLM provider: "anthropic" or "deepseek". DeepSeek exposes an Anthropic-compatible
+    # endpoint, so the same `anthropic` SDK works for both — only base_url/key/model change.
+    llm_provider: str = "anthropic"
     anthropic_api_key: str = ""
+    deepseek_api_key: str = ""
+    deepseek_base_url: str = "https://api.deepseek.com/anthropic"
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str = ""
-    gen_model: str = "claude-sonnet-4-6"
-    judge_model: str = "claude-sonnet-4-6"
+    gen_model: str = "claude-haiku-4-5"
+    judge_model: str = "claude-haiku-4-5"
     # Large data lives here if set (e.g. an external drive); else repo-local data/.
     filinglens_data_dir: str = ""
 
