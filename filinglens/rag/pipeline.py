@@ -47,6 +47,26 @@ def extract_tickers(question: str) -> list[str]:
     return found
 
 
+def _run_decompose(question: str, *, k: int = 6, tickers: list[str] | None = None) -> dict:
+    """Multi-hop: decompose -> per-sub company-filtered retrieval + answer -> synthesize."""
+    from filinglens.rag.decompose import decompose, synthesize
+
+    subs = decompose(question)
+    sub_qa: list[tuple[str, str]] = []
+    ranked: list[str] = []
+    seen: set[str] = set()
+    for sq in subs:
+        sq_tks = extract_tickers(sq) or tickers
+        hits = qs.hybrid_search(embed.embed_query(sq), limit=k, tickers=sq_tks)
+        sub_qa.append((sq, generate.answer(sq, hits, think=True)))
+        for h in hits:
+            if h["accession"] not in seen:
+                seen.add(h["accession"])
+                ranked.append(h["accession"])
+    answer = sub_qa[0][1] if len(sub_qa) == 1 else synthesize(question, sub_qa)
+    return {"hits": [], "answer": answer, "ranked_accessions": ranked, "sub_questions": subs}
+
+
 def run_query(
     question: str,
     *,
@@ -64,7 +84,11 @@ def run_query(
       filter          - hybrid, pre-filtered to the company named in the query
       filter_rerank   - company-filtered pool -> cross-encoder -> top-k
     For 'filter*' variants, the company is taken from `tickers` (eval) or extracted from text.
+    'decompose' handles multi-hop questions (sub-question fan-out + synthesis).
     """
+    if variant == "decompose":
+        return _run_decompose(question, k=k, tickers=tickers or extract_tickers(question))
+
     query_emb = embed.embed_query(question)
     use_filter = variant.startswith("filter")
     tks = (tickers or extract_tickers(question)) if use_filter else None
