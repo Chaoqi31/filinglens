@@ -9,10 +9,8 @@ generation costs API tokens.
 
 from __future__ import annotations
 
-import datetime as dt
 import json
 import random
-from pathlib import Path
 
 from rich.console import Console
 from rich.progress import track
@@ -53,6 +51,7 @@ def run_variant(
     think: bool = False,
     stamp: str = "",
     restrict_to_indexed: bool = True,
+    critic: bool = False,
 ) -> dict:
     """Run one ablation variant; write + return its metrics.
 
@@ -68,8 +67,10 @@ def run_variant(
     if covered is not None:
         console.print(f"[cyan]{len(covered)} indexed companies; sampling {len(questions)} questions[/cyan]")
 
+    # critic A/B writes to a separate tag so it doesn't clobber the base variant's run files
+    tag = f"{variant}_critic" if critic else variant
     # Resumable: per-question results to a jsonl so a killed long run continues, not restarts.
-    progress_path = RUNS_DIR / f"{variant}_progress.jsonl"
+    progress_path = RUNS_DIR / f"{tag}_progress.jsonl"
     done: dict[str, dict] = {}
     if progress_path.exists():
         for line in progress_path.read_text().splitlines():
@@ -84,10 +85,12 @@ def run_variant(
             if q["id"] in done:
                 continue
             tks = None
-            if variant.startswith("filter") or variant == "decompose":
+            if variant.startswith("filter") or variant in ("decompose", "crag", "hyde", "router"):
                 tks = q["company"] if isinstance(q["company"], list) else [q["company"]]
             try:
-                out = pipeline.run_query(q["question"], variant=variant, k=k, think=think, tickers=tks)
+                out = pipeline.run_query(
+                    q["question"], variant=variant, k=k, think=think, tickers=tks, critic=critic
+                )
             except Exception as exc:  # noqa: BLE001 - record skip, keep going
                 console.print(f"[red]skip {q['id']}: {exc}[/red]")
                 continue
@@ -116,7 +119,7 @@ def run_variant(
         bt["correct"] += int(r["correct"])
 
     result = {
-        "variant": variant,
+        "variant": tag,
         "gen_model": settings.gen_model,
         "provider": settings.llm_provider,
         "n": total,
@@ -130,9 +133,9 @@ def run_variant(
             t: {"n": v["n"], "accuracy": round(v["correct"] / v["n"], 4)} for t, v in by_type.items()
         },
     }
-    out_path = RUNS_DIR / f"{variant}.json"
+    out_path = RUNS_DIR / f"{tag}.json"
     out_path.write_text(json.dumps(result, indent=2))
-    console.print(f"[green]{variant}: answer_acc={result['answer_accuracy']} "
+    console.print(f"[green]{tag}: answer_acc={result['answer_accuracy']} "
                   f"recall@5={result['retrieval'].get('recall@5')} -> {out_path}[/green]")
     return result
 
