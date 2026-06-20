@@ -1,70 +1,82 @@
 # FilingLens 🔎📑
 
-**Production-grade multimodal RAG over SEC 10-K/10-Q filings, evaluated against XBRL ground truth.**
+**Multimodal RAG over SEC 10-K/10-Q filings, evaluated against XBRL ground truth.**
 
-> Ask quantitative and qualitative questions across S&P 100 annual/quarterly reports — and see *measured* evidence that each retrieval technique actually helps.
+Ask natural-language questions across **101 S&P 100 companies** (2,015 filings, ~171M tokens) and
+get grounded, cited answers — with *measured* evidence that each retrieval technique helps.
 
-[![Demo](https://img.shields.io/badge/demo-live-brightgreen)](#) · [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![demo](https://img.shields.io/badge/demo-streamlit-ff4b4b)](#quickstart) · [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 ---
 
-## Why this exists
+## Results
 
-Financial filings are long (100+ pages), table-dense, and numeric. Naive RAG fails on exactly
-the questions analysts care about:
+XBRL exact-match eval (n=80), auto-generated from SEC `companyfacts` ground truth:
 
-- **Numeric** — *"What was NVDA's R&D expense in FY2024?"* — fixed-size chunks shred tables and
-  dense vectors miss exact figures.
-- **Tabular / visual** — financial statements are 2-D; text chunking and OCR mangle multi-line
-  tables and footnotes.
+| metric | dense baseline | **integrated system** | change |
+|---|---|---|---|
+| answer accuracy (overall) | 0.09 | **0.74** | **8×** |
+| recall@5 | 0.39 | **0.77** | +97% |
+| MRR | 0.34 | **0.84** | +147% |
 
-FilingLens layers mainstream RAG techniques to fix this, and — crucially — **proves the gains
-with hard metrics**. SEC's XBRL `companyfacts` API gives structured ground-truth numbers, so the
-numeric eval is *exact-match accuracy*, not a fuzzy LLM score.
+By question type (integrated): **lookup 0.61 · multi-hop growth 0.00→0.79 · cross-company compare 0.03→0.84**.
 
-## What's inside
+Full ablation: [eval_results/ablation.md](eval_results/ablation.md).
 
-| Capability | Technique |
-|---|---|
-| Section-aware + parent-child chunking | preserves 10-K Item boundaries |
-| Contextual Retrieval | Anthropic chunk-context prefixes (−49% retrieval failure) |
-| Hybrid search | BGE-M3 dense + sparse → Reciprocal Rank Fusion |
-| Reranking | BGE-reranker-v2-m3 cross-encoder |
-| Query transforms | decomposition (multi-hop compare) + HyDE |
-| Multimodal retrieval | ColQwen2.5 visual late-interaction on table/chart pages |
-| Agentic self-correction | LangGraph CRAG (retrieval grading → rewrite/abstain) |
-| Grounded generation | Claude Sonnet 4.6 with enforced citations |
+## Why it's hard
 
-## Evaluation (the point)
+100-page filings are long, table-dense, and numeric. Naive RAG fails where analysts care most:
+plain-text extraction *loses* financial-statement numbers (e.g. BNY's net income appeared in
+**0 of 9,065** text chunks), and dense retrieval buries the one line item that matters under prose.
 
-- **XBRL exact-match numeric set** — auto-generated from `companyfacts` (ground truth).
-- **FinanceBench** — public benchmark (10,231 Q / 360 docs) for comparability.
-- **Metrics** — retrieval `recall@k / MRR / nDCG@10`; answer `exact-match`; generation
-  `RAGAS faithfulness / answer-relevancy / context precision+recall`.
-- **Ablation table** — every technique layer reported with its metric lift.
+## What moved the needle
 
-> 📊 Results table and architecture diagram land here as the build progresses.
+1. **Hybrid retrieval** — BGE-M3 dense + sparse fused with Reciprocal Rank Fusion.
+2. **Entity filter** — extract the company from the query, scope retrieval to it (recall@5 0.39→0.60).
+3. **Single-period financial chunks** — index each statement per fiscal year with full-dollar
+   values from the filing's inline XBRL (fixes wrong-column extraction → lookup 0.20→0.61).
+4. **Query decomposition** — split multi-hop questions into atomic sub-queries, answer each,
+   then synthesize (growth 0→0.79, compare 0.03→0.84).
+5. **Cross-encoder reranking** + **scale-aware numeric scoring** (filings report in thousands/millions).
 
 ## Architecture
 
-Next.js (Vercel) → Modal FastAPI (scale-to-zero, GPU embedders + CRAG) → Qdrant
-(dense + sparse + ColQwen multivector) + Claude API. Observability via Arize Phoenix.
+```mermaid
+flowchart LR
+    Q[Question] --> EX[entity extract + decompose]
+    EX --> EMB[BGE-M3 embed]
+    EMB --> QD[(Qdrant: dense+sparse<br/>646k chunks)]
+    QD --> RRF[RRF + company filter + rerank]
+    RRF --> GEN[DeepSeek-V4 + citations]
+    GEN --> A[Grounded answer]
+    subgraph Offline indexing
+      SEC[SEC EDGAR<br/>10-K/10-Q + XBRL] --> CH[section-aware chunks<br/>+ single-period financials]
+      CH --> MOD[Modal A10G embed] --> QD
+      SEC --> EV[XBRL companyfacts<br/>-> exact-match eval set]
+    end
+```
 
-See [docs/](docs/) for the full diagram.
+- **Retrieval:** self-hosted BGE-M3 (dense+sparse) on Qdrant; bulk embedding on Modal serverless
+  GPU (indexed 646k chunks for ~$2). **Generation:** DeepSeek-V4-Flash (Anthropic-compatible
+  endpoint), with enforced citations. **Eval:** XBRL `companyfacts` → auto exact-match QA.
 
 ## Quickstart
 
 ```bash
-uv sync                                  # base deps
-cp .env.example .env                     # add SEC_USER_AGENT + ANTHROPIC_API_KEY
-uv run filinglens ingest universe        # resolve S&P 100 -> CIK
-uv run filinglens ingest facts           # cache XBRL ground truth
-# … filings download, indexing, eval — see docs/
+uv sync --extra ml --extra eval                       # deps
+cp .env.example .env                                  # set SEC_USER_AGENT, DEEPSEEK_API_KEY
+docker run -d -p 6333:6333 qdrant/qdrant              # vector DB
+uv run filinglens ingest universe && uv run filinglens ingest facts
+uv run filinglens ingest filings --years 5 && uv run filinglens ingest chunk
+uv run filinglens index build --modal                 # embed + index (GPU)
+uv run streamlit run serving/streamlit_app.py         # local demo
 ```
 
-## Status
+Evaluate: `uv run filinglens eval questions && uv run filinglens eval run --variant decompose`.
 
-🚧 Under active construction. Build phases tracked in the project plan.
+## Stack
+
+BGE-M3 · Qdrant (hybrid RRF + multivector-ready) · BGE-reranker-v2-m3 · DeepSeek-V4 · Modal · RAGAS · edgartools · Streamlit · Typer.
 
 ## License
 
