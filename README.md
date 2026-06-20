@@ -38,6 +38,9 @@ plain-text extraction *loses* financial-statement numbers (e.g. BNY's net income
 4. **Query decomposition** — split multi-hop questions into atomic sub-queries, answer each,
    then synthesize (growth 0→0.79, compare 0.03→0.84).
 5. **Cross-encoder reranking** + **scale-aware numeric scoring** (filings report in thousands/millions).
+6. **Structured routing** — for an exact figure, route to the structured XBRL source instead of vector
+   RAG; validated on the independent FinanceBench benchmark (0.15 → 0.22, see
+   [the ablation](eval_results/ablation.md)).
 
 ## Architecture
 
@@ -56,6 +59,8 @@ flowchart LR
     end
 ```
 
+_Full system (indexing · serving · eval · observability):_ [docs/architecture.svg](docs/architecture.svg).
+
 - **Retrieval:** self-hosted BGE-M3 (dense+sparse) on Qdrant; bulk embedding on Modal serverless
   GPU (indexed 646k chunks for ~$2). **Generation:** DeepSeek-V4-Flash (Anthropic-compatible
   endpoint), with enforced citations. **Eval:** XBRL `companyfacts` → auto exact-match QA.
@@ -72,11 +77,15 @@ uv run filinglens index build --modal                 # embed + index (GPU)
 uv run streamlit run serving/streamlit_app.py         # local demo
 ```
 
-Evaluate: `uv run filinglens eval questions && uv run filinglens eval run --variant decompose`.
+Evaluate: `uv run filinglens eval questions && uv run filinglens eval run --variant decompose`
+(variants: `dense|hybrid|rerank|filter|filter_rerank|hyde|crag|decompose|router`). Generation
+quality + external benchmark: `uv run filinglens eval ragas` · `uv run filinglens eval financebench`.
 
 ## Stack
 
-BGE-M3 · Qdrant (hybrid RRF + multivector-ready) · BGE-reranker-v2-m3 · DeepSeek-V4 · Modal · RAGAS · edgartools · Streamlit · Typer.
+BGE-M3 · Qdrant (hybrid RRF + multivector-ready) · BGE-reranker-v2-m3 · query decomposition ·
+structured XBRL routing · LangGraph CRAG · HyDE · DeepSeek-V4 · Modal · FastAPI · Next.js ·
+RAGAS · FinanceBench · Arize Phoenix · edgartools · Streamlit · Typer.
 
 ## License
 

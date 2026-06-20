@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 700" font-family="-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#64748b"/>
+    </marker>
+    <style>
+      .panel { fill:#ffffff; stroke:#e2e8f0; stroke-width:1.5; rx:14; }
+      .band  { font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+      .box   { rx:9; stroke-width:1.5; }
+      .lbl   { font-size:12.5px; fill:#0f172a; font-weight:600; }
+      .sub   { font-size:10.5px; fill:#475569; }
+      .edge  { stroke:#64748b; stroke-width:1.6; fill:none; }
+      .edged { stroke:#94a3b8; stroke-width:1.5; stroke-dasharray:5 4; fill:none; }
+      .tag   { font-size:10px; fill:#64748b; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="980" height="700" fill="#f8fafc"/>
+  <text x="30" y="40" font-size="22" font-weight="800" fill="#0f172a">FilingLens — SEC 10-K/10-Q Multimodal RAG</text>
+  <text x="30" y="60" font-size="12.5" fill="#64748b">Hybrid + agentic retrieval, grounded generation, evaluated against XBRL ground truth.</text>
+
+  <!-- ===================== OFFLINE INDEXING ===================== -->
+  <rect class="panel" x="24" y="84" width="932" height="168" rx="14"/>
+  <text class="band" x="44" y="110" fill="#2563eb">Offline · Indexing (one-time, Modal GPU)</text>
+
+  <rect class="box" x="44"  y="124" width="132" height="58" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text class="lbl" x="110" y="148" text-anchor="middle">SEC EDGAR</text>
+  <text class="sub" x="110" y="166" text-anchor="middle">edgartools · 10-K/10-Q</text>
+
+  <rect class="box" x="208" y="124" width="150" height="58" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text class="lbl" x="283" y="146" text-anchor="middle">Chunking</text>
+  <text class="sub" x="283" y="162" text-anchor="middle">section-aware +</text>
+  <text class="sub" x="283" y="175" text-anchor="middle">parent-child + 1-period financials</text>
+
+  <rect class="box" x="390" y="124" width="150" height="58" fill="#ecfeff" stroke="#a5f3fc"/>
+  <text class="lbl" x="465" y="146" text-anchor="middle">BGE-M3 @ Modal</text>
+  <text class="sub" x="465" y="162" text-anchor="middle">dense (1024d) +</text>
+  <text class="sub" x="465" y="175" text-anchor="middle">learned sparse</text>
+
+  <rect class="box" x="572" y="124" width="150" height="58" fill="#ecfeff" stroke="#a5f3fc"/>
+  <text class="lbl" x="647" y="146" text-anchor="middle">ColQwen2.5 @ Modal</text>
+  <text class="sub" x="647" y="162" text-anchor="middle">page-image visual</text>
+  <text class="sub" x="647" y="175" text-anchor="middle">late-interaction</text>
+
+  <rect class="box" x="754" y="124" width="180" height="58" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text class="lbl" x="844" y="146" text-anchor="middle">Qdrant</text>
+  <text class="sub" x="844" y="162" text-anchor="middle">dense + sparse +</text>
+  <text class="sub" x="844" y="175" text-anchor="middle">ColQwen multivector</text>
+
+  <rect class="box" x="44" y="200" width="314" height="40" fill="#fffbeb" stroke="#fde68a"/>
+  <text class="lbl" x="201" y="218" text-anchor="middle">XBRL companyfacts API</text>
+  <text class="sub" x="201" y="232" text-anchor="middle">structured ground-truth numbers → auto eval set</text>
+
+  <rect class="box" x="390" y="200" width="332" height="40" fill="#faf5ff" stroke="#e9d5ff"/>
+  <text class="lbl" x="556" y="218" text-anchor="middle">Contextual Retrieval (Anthropic prefixes)</text>
+  <text class="sub" x="556" y="232" text-anchor="middle">per-chunk context blurb before embedding</text>
+
+  <path class="edge" d="M176 153 H206" marker-end="url(#arw)"/>
+  <path class="edge" d="M358 153 H388" marker-end="url(#arw)"/>
+  <path class="edge" d="M540 153 H570" marker-end="url(#arw)"/>
+  <path class="edge" d="M722 153 H752" marker-end="url(#arw)"/>
+  <path class="edged" d="M647 182 V200 H560 V200" marker-end="url(#arw)"/>
+
+  <!-- ===================== QUERY-TIME SERVING ===================== -->
+  <rect class="panel" x="24" y="272" width="700" height="300" rx="14"/>
+  <text class="band" x="44" y="298" fill="#7c3aed">Query-time · Serving (Modal FastAPI, scale-to-zero)</text>
+
+  <rect class="box" x="44" y="312" width="120" height="50" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text class="lbl" x="104" y="334" text-anchor="middle">User question</text>
+  <text class="sub" x="104" y="350" text-anchor="middle">Next.js @ Vercel</text>
+
+  <rect class="box" x="44" y="392" width="120" height="46" fill="#faf5ff" stroke="#e9d5ff"/>
+  <text class="lbl" x="104" y="412" text-anchor="middle">Query transforms</text>
+  <text class="sub" x="104" y="427" text-anchor="middle">decompose · HyDE</text>
+
+  <rect class="box" x="196" y="392" width="150" height="46" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text class="lbl" x="271" y="412" text-anchor="middle">Hybrid retrieve</text>
+  <text class="sub" x="271" y="427" text-anchor="middle">dense+sparse RRF · filter</text>
+
+  <rect class="box" x="378" y="392" width="130" height="46" fill="#ecfeff" stroke="#a5f3fc"/>
+  <text class="lbl" x="443" y="412" text-anchor="middle">Rerank</text>
+  <text class="sub" x="443" y="427" text-anchor="middle">BGE-reranker-v2-m3</text>
+
+  <rect class="box" x="540" y="392" width="160" height="46" fill="#fef2f2" stroke="#fecaca"/>
+  <text class="lbl" x="620" y="412" text-anchor="middle">Grounded generation</text>
+  <text class="sub" x="620" y="427" text-anchor="middle">DeepSeek/Claude · cited</text>
+
+  <rect class="box" x="196" y="476" width="312" height="56" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text class="lbl" x="352" y="498" text-anchor="middle">Agentic CRAG (LangGraph)</text>
+  <text class="sub" x="352" y="515" text-anchor="middle">grade retrieval → rewrite / re-retrieve / abstain</text>
+
+  <rect class="box" x="540" y="476" width="160" height="56" fill="#fef2f2" stroke="#fecaca"/>
+  <text class="lbl" x="620" y="500" text-anchor="middle">Answer + citations</text>
+  <text class="sub" x="620" y="517" text-anchor="middle">accession + section</text>
+
+  <path class="edge" d="M104 362 V390" marker-end="url(#arw)"/>
+  <path class="edge" d="M164 415 H194" marker-end="url(#arw)"/>
+  <path class="edge" d="M346 415 H376" marker-end="url(#arw)"/>
+  <path class="edge" d="M508 415 H538" marker-end="url(#arw)"/>
+  <path class="edge" d="M620 438 V474" marker-end="url(#arw)"/>
+  <path class="edged" d="M271 438 V476 H350" marker-end="url(#arw)"/>
+  <path class="edged" d="M352 476 V452 H271 V440" marker-end="url(#arw)"/>
+  <text class="tag" x="360" y="462">self-correct loop</text>
+
+  <!-- retrieve to Qdrant link -->
+  <path class="edged" d="M271 392 V356 H812 V190" marker-end="url(#arw)"/>
+  <text class="tag" x="500" y="350">embed query → Qdrant search</text>
+
+  <!-- ===================== EVALUATION ===================== -->
+  <rect class="panel" x="740" y="272" width="216" height="300" rx="14"/>
+  <text class="band" x="760" y="298" fill="#ca8a04">Evaluation</text>
+
+  <rect class="box" x="760" y="312" width="176" height="50" fill="#fffbeb" stroke="#fde68a"/>
+  <text class="lbl" x="848" y="333" text-anchor="middle">XBRL exact-match</text>
+  <text class="sub" x="848" y="349" text-anchor="middle">numeric · ground truth</text>
+
+  <rect class="box" x="760" y="372" width="176" height="46" fill="#fffbeb" stroke="#fde68a"/>
+  <text class="lbl" x="848" y="392" text-anchor="middle">FinanceBench</text>
+  <text class="sub" x="848" y="407" text-anchor="middle">public benchmark</text>
+
+  <rect class="box" x="760" y="428" width="176" height="46" fill="#fffbeb" stroke="#fde68a"/>
+  <text class="lbl" x="848" y="448" text-anchor="middle">RAGAS</text>
+  <text class="sub" x="848" y="463" text-anchor="middle">faithfulness · relevancy</text>
+
+  <rect class="box" x="760" y="484" width="176" height="62" fill="#f0fdf4" stroke="#bbf7d0"/>
+  <text class="lbl" x="848" y="506" text-anchor="middle">Ablation table</text>
+  <text class="sub" x="848" y="522" text-anchor="middle">recall@k · MRR · nDCG</text>
+  <text class="sub" x="848" y="536" text-anchor="middle">per technique layer</text>
+
+  <path class="edge" d="M848 362 V370" marker-end="url(#arw)"/>
+  <path class="edge" d="M848 418 V426" marker-end="url(#arw)"/>
+  <path class="edge" d="M848 474 V482" marker-end="url(#arw)"/>
+  <path class="edged" d="M700 510 H758" marker-end="url(#arw)"/>
+
+  <!-- ===================== OBSERVABILITY ===================== -->
+  <rect class="box" x="24" y="600" width="932" height="48" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text class="lbl" x="490" y="622" text-anchor="middle">Observability — Arize Phoenix (OpenInference / OTEL): traces embed → retrieve → rerank → generate, with RAG eval panels</text>
+  <text class="sub" x="490" y="639" text-anchor="middle">instruments the Anthropic SDK so every DeepSeek/Claude call is captured</text>
+
+  <text class="tag" x="30" y="678">Solid = data flow · dashed = control/eval links. Next.js@Vercel → Modal FastAPI (GPU embedders + CRAG) → Qdrant + LLM API.</text>
+</svg>
