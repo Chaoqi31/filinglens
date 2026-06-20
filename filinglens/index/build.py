@@ -21,7 +21,7 @@ CHUNKS_PATH = DATA_DIR / "chunks.jsonl"
 
 def iter_chunks(tickers: set[str] | None = None, limit: int | None = None, path=None):
     n = 0
-    for line in (path or CHUNKS_PATH).open():
+    for line in open(path or CHUNKS_PATH):  # open() accepts str or Path
         if not line.strip():
             continue
         ch = json.loads(line)
@@ -38,10 +38,12 @@ def build_index(
     limit: int | None = None,
     batch_size: int = 64,
     recreate: bool = True,
+    name: str = qs.COLLECTION,
+    path=None,
 ) -> int:
     """Embed + upsert chunks into Qdrant. Returns count indexed."""
     tset = {t.upper() for t in tickers} if tickers else None
-    qs.ensure_collection(recreate=recreate)
+    qs.ensure_collection(name, recreate=recreate)
 
     batch: list[dict] = []
     total = 0
@@ -51,19 +53,19 @@ def build_index(
         if not batch:
             return
         embs = embed.embed_texts([c["text"] for c in batch], batch_size=batch_size)
-        qs.upsert_chunks(batch, embs)
+        qs.upsert_chunks(batch, embs, name)
         total += len(batch)
         if total % 5000 < batch_size:
             console.print(f"[cyan]indexed {total} chunks...[/cyan]")
         batch.clear()
 
-    for ch in iter_chunks(tickers=tset, limit=limit):
+    for ch in iter_chunks(tickers=tset, limit=limit, path=path):
         batch.append(ch)
         if len(batch) >= batch_size:
             flush()
     flush()
 
-    console.print(f"[bold green]Indexed {total} chunks -> Qdrant '{qs.COLLECTION}'[/bold green]")
+    console.print(f"[bold green]Indexed {total} chunks -> Qdrant '{name}'[/bold green]")
     return total
 
 
@@ -78,6 +80,7 @@ def build_index_modal(
     chunks_path=None,
     recreate: bool = True,
     checkpoint: bool = True,
+    name: str = qs.COLLECTION,
 ) -> int:
     """Embed on Modal GPU (BGE-M3), upsert to local Qdrant. Resumable via a checkpoint.
 
@@ -93,11 +96,11 @@ def build_index_modal(
 
     if resume and checkpoint and CHECKPOINT_PATH.exists():
         done = json.loads(CHECKPOINT_PATH.read_text()).get("done", 0)
-        qs.ensure_collection(recreate=False)
+        qs.ensure_collection(name, recreate=False)
         console.print(f"[yellow]Resuming from chunk {done}/{len(chunks)}[/yellow]")
     else:
         done = 0
-        qs.ensure_collection(recreate=recreate)
+        qs.ensure_collection(name, recreate=recreate)
 
     remaining = chunks[done:]
     console.print(f"[cyan]Embedding {len(remaining)} chunks on Modal GPU...[/cyan]")
@@ -108,12 +111,12 @@ def build_index_modal(
     with app.run():
         embedder = Embedder()
         for cb, embs in zip(chunk_batches, embedder.embed.map(text_batches)):
-            qs.upsert_chunks(cb, embs)
+            qs.upsert_chunks(cb, embs, name)
             total += len(cb)
             if checkpoint:
                 CHECKPOINT_PATH.write_text(json.dumps({"done": total}))
             if total % 10000 < batch_size:
                 console.print(f"[cyan]indexed {total}/{len(chunks)} chunks...[/cyan]")
 
-    console.print(f"[bold green]Indexed {total} chunks via Modal -> '{qs.COLLECTION}'[/bold green]")
+    console.print(f"[bold green]Indexed {total} chunks via Modal -> '{name}'[/bold green]")
     return total
