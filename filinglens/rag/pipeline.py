@@ -74,6 +74,7 @@ def run_query(
     k: int = 6,
     think: bool = False,
     tickers: list[str] | None = None,
+    critic: bool = False,
 ) -> dict:
     """Retrieve top-k with the chosen variant and generate a grounded answer.
 
@@ -83,11 +84,23 @@ def run_query(
       rerank          - hybrid pool -> cross-encoder -> top-k
       filter          - hybrid, pre-filtered to the company named in the query
       filter_rerank   - company-filtered pool -> cross-encoder -> top-k
-    For 'filter*' variants, the company is taken from `tickers` (eval) or extracted from text.
-    'decompose' handles multi-hop questions (sub-question fan-out + synthesis).
+      hyde            - draft a hypothetical 10-K passage, embed it, then hybrid retrieve
+      crag            - corrective RAG: grade retrieval, rewrite+retry on weak hits, else generate
+    For 'filter*'/'hyde'/'crag' variants, the company is taken from `tickers` (eval) or extracted
+    from text. 'decompose' handles multi-hop questions (sub-question fan-out + synthesis).
     """
     if variant == "decompose":
         return _run_decompose(question, k=k, tickers=tickers or extract_tickers(question))
+
+    if variant == "crag":
+        from filinglens.rag.crag import run_crag
+
+        return run_crag(question, k=k, tickers=tickers or extract_tickers(question))
+
+    if variant == "router":
+        from filinglens.rag.router import run_router
+
+        return run_router(question, k=k, tickers=tickers or extract_tickers(question))
 
     query_emb = embed.embed_query(question)
     use_filter = variant.startswith("filter")
@@ -97,6 +110,10 @@ def run_query(
         hits = qs.dense_search(query_emb, limit=k)
     elif variant == "hybrid":
         hits = qs.hybrid_search(query_emb, limit=k)
+    elif variant == "hyde":
+        from filinglens.rag.hyde import hyde_search
+
+        hits = hyde_search(question, k=k, tickers=tickers or extract_tickers(question))
     elif variant == "rerank":
         from filinglens.rag.rerank import rerank
 
@@ -119,4 +136,8 @@ def run_query(
             ranked.append(accn)
 
     ans = generate.answer(question, hits, think=think)
+    if critic:
+        from filinglens.rag.critic import apply as critic_apply
+
+        ans = critic_apply(question, ans, hits)
     return {"hits": hits, "answer": ans, "ranked_accessions": ranked}
