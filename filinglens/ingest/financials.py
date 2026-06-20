@@ -96,8 +96,19 @@ def build_financial_chunks(tickers: list[str] | None = None, years: int = 5) -> 
         universe = [c for c in universe if c["ticker"].upper() in want]
     cutoff = dt.date.today() - dt.timedelta(days=365 * years)
 
+    # Resumable: the network-bound build gets killed on long runs; skip companies already done
+    # and append, so each relaunch advances instead of restarting.
+    done_tickers: set[str] = set()
+    if FIN_CHUNKS_PATH.exists():
+        for line in FIN_CHUNKS_PATH.read_text().splitlines():
+            if line.strip():
+                done_tickers.add(json.loads(line)["ticker"])
+    if done_tickers:
+        console.print(f"[yellow]resuming: {len(done_tickers)} companies already extracted[/yellow]")
+    universe = [c for c in universe if c["ticker"] not in done_tickers]
+
     written = 0
-    with FIN_CHUNKS_PATH.open("w") as out:
+    with FIN_CHUNKS_PATH.open("a" if done_tickers else "w") as out:
         for company in track(universe, description="Extracting financials"):
             try:
                 filings = Company(company["cik"]).get_filings(form=TARGET_FORMS)
